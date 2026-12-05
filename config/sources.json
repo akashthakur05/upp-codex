@@ -51,5 +51,19 @@
             "209": "Numerical & Mental Ability Test",
             "211": "Mental Aptitude/Intelligence/Reasoning"
         }
+    },
+    {
+        "name": "UPP SI- PYQ",
+        "folder_name": "HRRankUPPSI",
+        "logo": "/vg.png",
+        "type": "hrrank",
+        "platform": "hrrank",
+        "provider": "vidyagram",
+        "apiBase": "https://backend.vidyagramar.com",
+        "credentialEnvPrefix": "HRRANK_VIDYAGRAM",
+        "packageId": "6af890f77e03ee424c70f64c",
+        "stage": "prelims",
+        "kind": "previous",
+        "enabled": true
     }
 ]

@@ -1,6 +1,13 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import nextEnv from "@next/env";
+import {
+  extractSeries,
+  getHRRankApiBase,
+  getHRRankCredentials,
+  normalizeQuestionResponse,
+} from "./hrrank-adapter.mjs";
 
 /* ======================================================
    PATHS
@@ -114,8 +121,120 @@ async function updateMockTs(source, tests) {
    PROCESS SOURCE
 ====================================================== */
 
+async function processHRRankSource(source) {
+  const { token, userId } = getHRRankCredentials(source);
+  const apiBase = getHRRankApiBase(source);
+  const pageSize = 10;
+  const allSeries = [];
+  let start = 0;
+
+  while (true) {
+    const response = await fetch(`${apiBase}/api/series/package/test-series`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        packageId: source.packageId,
+        start,
+        limit: pageSize,
+        customTag: "all",
+        userId,
+        status: "all",
+        q: "",
+        withCounts: true,
+        stage: source.stage,
+        kind: source.kind,
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HRRank series request failed with HTTP ${response.status}`);
+    }
+
+    const batch = extractSeries(await response.json());
+    allSeries.push(...batch);
+    if (batch.length < pageSize) break;
+    start += batch.length;
+  }
+
+  if (allSeries.length === 0) {
+    throw new Error(`HRRank returned no series for package ${source.packageId}`);
+  }
+
+  const base = path.join(DATA_DIR, source.folder_name);
+  const sectionDir = path.join(base, "Section");
+  await fs.promises.mkdir(sectionDir, { recursive: true });
+
+  const tests = [];
+  const sectionQuestions = new Map();
+  const sectionMap = {};
+
+  for (const series of allSeries) {
+    const seriesId = String(series._id ?? "");
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(seriesId)) {
+      throw new Error("HRRank returned an invalid series ID");
+    }
+
+    const response = await fetch(`${apiBase}/api/series/solution-questions/${encodeURIComponent(seriesId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) {
+      throw new Error(`HRRank solution questions request failed for series ${seriesId} with HTTP ${response.status}`);
+    }
+
+    const { questions, sectionMap: discoveredSections } = normalizeQuestionResponse(
+      await response.json(),
+      seriesId,
+      source.packageId,
+    );
+    const testFile = path.join(base, `${seriesId}.json`);
+    await write(testFile, stringify(questions));
+    log("FETCH", `HRRank series ${seriesId} (${questions.length} questions)`);
+
+    Object.assign(sectionMap, discoveredSections);
+    for (const question of questions) {
+      const sectionId = question.section_id;
+      if (!sectionQuestions.has(sectionId)) sectionQuestions.set(sectionId, new Map());
+      sectionQuestions.get(sectionId).set(question.id, question);
+    }
+
+    tests.push({
+      id: seriesId,
+      title: String(series.series_name ?? seriesId),
+      test_series_id: String(source.packageId),
+      free_flag: series.isFree ? 1 : 0,
+      time: String(series.series_time ?? 0),
+      questions: String(series.totalquestion ?? series.totalQuestion ?? questions.length),
+      marks: String(series.marks ?? 0),
+      is_completed: false,
+      is_test_attempted: false,
+    });
+  }
+
+  source.sectionMap = sectionMap;
+  await updateDataJson(source, tests);
+
+  for (const [sectionId, questions] of sectionQuestions) {
+    const sectionPath = path.join(sectionDir, `${sectionId}.json`);
+    await write(sectionPath, stringify([...questions.values()]));
+    log("WRITE", `HRRank section ${sectionId}`);
+  }
+
+  await updateSectionQuestionCounts(source);
+  log("DONE", source.name);
+}
+
 async function processSource(source) {
   log("INFO", `Fetching tests → ${source.name}`);
+
+  if (source.type === "hrrank") {
+    await processHRRankSource(source);
+    return;
+  }
 
   if (source.type === "minimock") {
     const subjectsRes = await fetchJSON(source.url, source.headers);
@@ -302,7 +421,7 @@ async function updateDataJson(source, tests) {
       id: String(data.length + 1),
       name: source.name,
       logo: source.logo || "",
-      test_series_id: String(source.test_series_id ?? ""),
+      test_series_id: String(source.packageId ?? source.test_series_id ?? ""),
       repository_url: "",
       folder_name: source.folder_name,
       sectionMap: source.sectionMap || {},
@@ -320,10 +439,13 @@ async function updateDataJson(source, tests) {
     institute.type = "minimock";
     institute.subjectSources = source.subjectSources || [];
   }
+  if (source.type === "hrrank") institute.type = "hrrank";
 
-  institute.tests = sortById(
-    mergeTests(institute.tests, tests)
-  );
+  if (source.platform) institute.platform = source.platform;
+  if (source.provider) institute.provider = source.provider;
+  institute.tests = sortById(source.type === "hrrank"
+    ? tests
+    : mergeTests(institute.tests, tests));
   // Not Removing due to backward compatibility with coaching-list.tsx which is using test length to show number of tests available for each institute
   await write(DATA_JSON_PATH, stringify(data));
   await write(PUBLIC_DATA_JSON_PATH, stringify(data));
@@ -336,6 +458,7 @@ async function updateDataJson(source, tests) {
 ====================================================== */
 
 async function run() {
+  nextEnv.loadEnvConfig(ROOT);
   const sources = JSON.parse(await read(SOURCES_PATH));
   for (const s of sources) if (s.enabled) await processSource(s);
   log("DONE", "All sources processed");

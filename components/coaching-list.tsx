@@ -127,6 +127,12 @@ export default function CoachingList() {
                       <h2 className="text-2xl font-bold">
                         {institute.name}
                       </h2>
+                      {institute.platform && (
+                        <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                          {institute.platform}
+                          {institute.provider && ` · ${institute.provider}`}
+                        </p>
+                      )}
                       <p className="text-sm text-muted-foreground">
                         {isMiniMockSource(institute)
                           ? `${(institute as any).subjectSources?.length || 0} subjects available`

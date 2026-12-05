@@ -99,6 +99,8 @@ export interface CoachingInstitute {
   repositry_url: string
   folder_name: string
   sectionMap: { [key: string]: string }
+  platform?: string
+  provider?: string
 }
 
 
