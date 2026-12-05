@@ -16,5 +16,40 @@
             "222": "Numerical & Mental Ability Test",
             "223": "Mental Aptitude/Intelligence/Reasoning"
         }
+    },
+    {
+        "name": "TWAHIN",
+        "folder_name": "TWAHIN",
+        "logo": "/TWA.webp",
+        "url": "https://targetwithankitapi.akamai.net.in/get/test_titlev2?testseriesid=38&subject_id=-1&chapter_id=-1&concept_id=-1&userid=662472&search=&start=-1",
+        "headers": {
+            "auth-key": "appxapi",
+            "authorization": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpZCI6IjY2MjQ3MiIsInRpbWVzdGFtcCI6MTc5NjQ1Njg0MiwiaXZfdmVyIjoxLCJzZXNzaW9uIjoiZXlKMGVYQWlPaUpLVjFRaUxDSmhiR2NpT2lKSVV6STFOaUo5LmV5SnBaQ0k2SWpZMk1qUTNNaUlzSW1WdFlXbHNJam9pWVd0aGMyaHpRR1IxWTJzdVkyOXRJaXdpYm1GdFpTSTZJbFJYUVNCQmEyRnphQ0lzSW5SbGJtRnVkRlI1Y0dVaU9pSjFjMlZ5SWl3aWRHVnVZVzUwVG1GdFpTSTZJblJoY21kbGRIZHBkR2hoYm10cGRGOWtZaUlzSW5SbGJtRnVkRWxrSWpvaUlpd2laR2x6Y0c5ellXSnNaU0k2Wm1Gc2MyVjkuc1BJOG04Z3Iwbkc1U281TnFobmFITXpPRlJuZmlGaWtkZU1BZ1hqaVdxTSJ9.3zbingHpLyvVSvAf1o6zCbqqQ91Th6stvGDbzT2gHVA",
+            "source": "website"
+        },
+        "enabled": true,
+        "sectionMap": {
+            
+            "208": "Hindi"
+        }
+    },
+        {
+        "name": "TWAMINIMOCK",
+        "folder_name": "TWAMINIMOCK",
+        "logo": "/TWA.webp",
+        "type": "minimock",
+        "url": "https://targetwithankitapi.akamai.net.in/get/testseries_subjects?testseries_id=71",
+        "headers": {
+            "auth-key": "appxapi",
+            "authorization": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpZCI6IjY2MjQ3MiIsInRpbWVzdGFtcCI6MTc5NjQ1Njg0MiwiaXZfdmVyIjoxLCJzZXNzaW9uIjoiZXlKMGVYQWlPaUpLVjFRaUxDSmhiR2NpT2lKSVV6STFOaUo5LmV5SnBaQ0k2SWpZMk1qUTNNaUlzSW1WdFlXbHNJam9pWVd0aGMyaHpRR1IxWTJzdVkyOXRJaXdpYm1GdFpTSTZJbFJYUVNCQmEyRnphQ0lzSW5SbGJtRnVkRlI1Y0dVaU9pSjFjMlZ5SWl3aWRHVnVZVzUwVG1GdFpTSTZJblJoY21kbGRIZHBkR2hoYm10cGRGOWtZaUlzSW5SbGJtRnVkRWxrSWpvaUlpd2laR2x6Y0c5ellXSnNaU0k2Wm1Gc2MyVjkuc1BJOG04Z3Iwbkc1U281TnFobmFITXpPRlJuZmlGaWtkZU1BZ1hqaVdxTSJ9.3zbingHpLyvVSvAf1o6zCbqqQ91Th6stvGDbzT2gHVA",
+            "source": "website"
+        },
+        "enabled": true,
+        "sectionMap": {
+            "206": "General Knowledge",
+            "208": "Hindi",
+            "209": "Numerical & Mental Ability Test",
+            "211": "Mental Aptitude/Intelligence/Reasoning"
+        }
     }
 ]

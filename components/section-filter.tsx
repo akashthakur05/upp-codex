@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import data from "@/lib/data.json";
+import sectionQuestionCounts from "@/lib/section-question-counts.json";
 import { Card } from "@/components/ui/card";
 
 interface Props {
   coachingId: string;
 }
+
+const countsByCoachingId: Record<string, Record<string, number>> = sectionQuestionCounts;
 
 export default function SectionFilter({ coachingId }: Props) {
   // 1. Find coaching institute
@@ -24,7 +27,7 @@ export default function SectionFilter({ coachingId }: Props) {
     .map(([id, name]) => ({
       id,
       name: String(name),
-      count: 1500, // placeholder
+      count: countsByCoachingId[String(coachingId)]?.[id] ?? 0,
     }));
 
   return (

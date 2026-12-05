@@ -203,6 +203,7 @@ async function processSource(source) {
 
     source.subjectSources = subjectSources;
     await updateDataJson(source, allTests);
+    await updateSectionQuestionCounts(source);
     log("DONE", source.name);
     return;
   }
@@ -253,11 +254,39 @@ async function processSource(source) {
     log("WRITE", `Section ${sid}`);
   }
 
+  await updateSectionQuestionCounts(source);
   log("DONE", source.name);
 }
 
 
 const DATA_JSON_PATH = path.join(LIB_DIR, "data.json");
+const SECTION_QUESTION_COUNTS_PATH = path.join(LIB_DIR, "section-question-counts.json");
+
+async function updateSectionQuestionCounts(source) {
+  const data = JSON.parse(await read(DATA_JSON_PATH));
+  const institute = data.find(i => i.folder_name === source.folder_name);
+
+  if (!institute) {
+    throw new Error(`Institute missing while counting questions: ${source.folder_name}`);
+  }
+
+  const counts = fs.existsSync(SECTION_QUESTION_COUNTS_PATH)
+    ? JSON.parse(await read(SECTION_QUESTION_COUNTS_PATH))
+    : {};
+  const sectionCounts = {};
+  const sectionDir = path.join(DATA_DIR, source.folder_name, "Section");
+
+  for (const sectionId of Object.keys(institute.sectionMap || {})) {
+    const sectionPath = path.join(sectionDir, `${sectionId}.json`);
+    sectionCounts[sectionId] = fs.existsSync(sectionPath)
+      ? JSON.parse(await read(sectionPath)).length
+      : 0;
+  }
+
+  counts[String(institute.id)] = sectionCounts;
+  await write(SECTION_QUESTION_COUNTS_PATH, stringify(counts));
+  log("WRITE", `Section question counts updated → ${source.folder_name}`);
+}
 
 async function updateDataJson(source, tests) {
   const data = fs.existsSync(DATA_JSON_PATH)
