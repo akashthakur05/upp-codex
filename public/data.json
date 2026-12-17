@@ -3,16 +3,102 @@
     "id": "1",
     "name": "RWAUPSI",
     "logo": "/rwa.jpeg",
-    "test_series_id": "",
+    "test_series_id": "549",
     "repository_url": "",
     "folder_name": "RWAUPSI",
     "sectionMap": {
-      "213": "Hindi",
-      "215": "Basic Law/Constitution/General Knowledge",
-      "222": "Numerical & Mental Ability Test",
-      "223": "Mental Aptitude/Intelligence/Reasoning"
+      "119674": "Hindi",
+      "119675": "Basic Law/Constitution/General Knowledge",
+      "119676": "Numerical & Mental Ability Test",
+      "119677": "Mental Aptitude/Intelligence/Reasoning",
+      "182304": "Hindi",
+      "182305": "Basic Law/Constitution/General Knowledge",
+      "182306": "Numerical & Mental Ability Test",
+      "182307": "Mental Aptitude/Intelligence/Reasoning",
+      "251847": "Hindi",
+      "251848": "Basic Law/Constitution/General Knowledge",
+      "251849": "Numerical & Mental Ability Test",
+      "251850": "Mental Aptitude/Intelligence/Reasoning",
+      "463462": "Hindi",
+      "463463": "Basic Law/Constitution/General Knowledge",
+      "463464": "Numerical & Mental Ability Test",
+      "463465": "Mental Aptitude/Intelligence/Reasoning",
+      "1054736": "Hindi",
+      "1054737": "Basic Law/Constitution/General Knowledge",
+      "1054738": "Numerical & Mental Ability Test",
+      "1054739": "Mental Aptitude/Intelligence/Reasoning",
+      "1198421": "Hindi",
+      "1198422": "Basic Law/Constitution/General Knowledge",
+      "1198423": "Numerical & Mental Ability Test",
+      "1198424": "Mental Aptitude/Intelligence/Reasoning"
     },
     "tests": [
+      {
+        "id": "2935074",
+        "title": "UPP SI (13 December 2026)",
+        "test_series_id": "549",
+        "free_flag": 1,
+        "time": "120",
+        "questions": "160",
+        "marks": "400",
+        "is_completed": false,
+        "is_test_attempted": false
+      },
+      {
+        "id": "2678913",
+        "title": "UPP SI (06 December 2026)",
+        "test_series_id": "549",
+        "free_flag": 1,
+        "time": "120",
+        "questions": "160",
+        "marks": "400",
+        "is_completed": false,
+        "is_test_attempted": false
+      },
+      {
+        "id": "1236430",
+        "title": "UPP SI (29 November 2026)",
+        "test_series_id": "549",
+        "free_flag": 1,
+        "time": "120",
+        "questions": "160",
+        "marks": "400",
+        "is_completed": false,
+        "is_test_attempted": false
+      },
+      {
+        "id": "669718",
+        "title": "UPP SI (22 November 2026)",
+        "test_series_id": "549",
+        "free_flag": 1,
+        "time": "120",
+        "questions": "160",
+        "marks": "400",
+        "is_completed": false,
+        "is_test_attempted": false
+      },
+      {
+        "id": "334947",
+        "title": "UPP SI (15 November 2026)",
+        "test_series_id": "549",
+        "free_flag": 1,
+        "time": "120",
+        "questions": "160",
+        "marks": "400",
+        "is_completed": false,
+        "is_test_attempted": false
+      },
+      {
+        "id": "140764",
+        "title": "UPP SI (08 November 2026)",
+        "test_series_id": "549",
+        "free_flag": 1,
+        "time": "120",
+        "questions": "160",
+        "marks": "400",
+        "is_completed": false,
+        "is_test_attempted": false
+      },
       {
         "id": "52252",
         "title": "UPP SI (29 November 2026)",
@@ -1021,7 +1107,9 @@
         "solution_pdf_summary_link": "",
         "solution_pdf2_summary_link": ""
       }
-    ]
+    ],
+    "platform": "apex",
+    "provider": "RWA"
   },
   {
     "id": "2",
@@ -3113,7 +3201,9 @@
         "solution_pdf_summary_link": "",
         "solution_pdf2_summary_link": ""
       }
-    ]
+    ],
+    "platform": "apex",
+    "provider": "TWA"
   },
   {
     "id": "3",
@@ -5144,7 +5234,9 @@
         "logo": "",
         "count": 6
       }
-    ]
+    ],
+    "platform": "apex",
+    "provider": "TWA"
   },
   {
     "id": "4",

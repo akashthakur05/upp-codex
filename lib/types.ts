@@ -9,7 +9,7 @@ export interface Question {
   test_series_id: string
   test_id: string
   question: string
-  options: string[]
+  options?: string[]
   option_1: string
   option_2: string
   option_3: string

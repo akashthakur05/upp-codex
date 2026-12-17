@@ -1,6 +1,7 @@
 'use client'
 
 import { getFirebaseDb, getFirebaseAuth } from '@/lib/firebase'
+import { getQuestionOptions } from '@/lib/question-options'
 import {
   collection,
   addDoc,
@@ -23,6 +24,7 @@ export interface SavedQuestion {
   coachingId: string
   testId: string
   question: string
+  options?: string[]
   option_1: string
   option_2: string
   option_3: string
@@ -75,6 +77,7 @@ export async function saveQuestion(question: any, coachingId: string, testId: st
       coachingId,
       testId,
       question: question.question,
+      options: getQuestionOptions(question),
       option_1: question.option_1,
       option_2: question.option_2,
       option_3: question.option_3,

@@ -1,6 +1,7 @@
 'use client'
 
 import HTMLRenderer from './html-renderer'
+import { getOptionLabel, getQuestionOptions } from '@/lib/question-options'
 
 interface Props {
   question: any
@@ -55,7 +56,8 @@ export default function PrintableQuestion({
 
       {/* Options */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {[1, 2, 3, 4].map((opt) => {
+        {getQuestionOptions(question).map((optionText, index) => {
+          const opt = index + 1
           const isCorrect = opt === correctOption
 
           return (
@@ -69,9 +71,9 @@ export default function PrintableQuestion({
               }}
             >
               <strong>
-                {String.fromCharCode(64 + opt)}.
+                {getOptionLabel(index)}.
               </strong>{' '}
-              <HTMLRenderer html={question[`option_${opt}`]} />
+              <HTMLRenderer html={optionText} />
             </div>
           )
         })}

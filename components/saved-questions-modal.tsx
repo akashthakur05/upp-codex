@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import HTMLRenderer from '@/components/html-renderer'
 import { X, Trash2, Loader2 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
+import { getOptionLabel, getQuestionOptions } from '@/lib/question-options'
 
 interface SavedQuestionsModalProps {
   isOpen: boolean
@@ -119,9 +120,8 @@ export default function SavedQuestionsModal({ isOpen, onClose }: SavedQuestionsM
                   </div>
 
                   <div className="space-y-2 text-sm mt-4">
-                    {[1, 2, 3, 4].map((optNum) => {
-                      const key = `option_${optNum}` as keyof SavedQuestion
-                      const optionText = q[key]
+                    {getQuestionOptions(q).map((optionText, index) => {
+                      const optNum = index + 1
                       const isCorrect = q.answer === String(optNum)
                       return (
                         <div
@@ -132,8 +132,8 @@ export default function SavedQuestionsModal({ isOpen, onClose }: SavedQuestionsM
                               : 'border-border'
                           }`}
                         >
-                          <span className="font-medium">{String.fromCharCode(64 + optNum)})</span>{' '}
-                          <HTMLRenderer html={optionText as string} />
+                          <span className="font-medium">{getOptionLabel(index)})</span>{' '}
+                          <HTMLRenderer html={optionText} />
                           {isCorrect && <span className="ml-2 text-green-600 dark:text-green-400">✓ Correct</span>}
                         </div>
                       )

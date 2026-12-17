@@ -13,6 +13,7 @@ import * as htmlToImage from "html-to-image"
 import { isBookmarked, addBookmark, removeBookmark, markTestComplete, unmarkTestComplete, isTestComplete as checkTestComplete } from '@/lib/bookmark-storage'
 import { saveQuestion, isSavedQuestion, isSavedQuestionInCache, addToSavedQuestionsCache, removeFromSavedQuestionsCache } from '@/lib/firebase-saved-questions'
 import { useToast } from '@/components/ui/use-toast'
+import { getOptionLabel, getQuestionOptions } from '@/lib/question-options'
 // import { addBookmark, removeBookmark, isBookmarked, markTestComplete, unmarkTestComplete, isTestComplete as checkTestComplete } from '@/lib/bookmark-storage'
 import { useExamKeyboard } from "@/hooks/useExamKeyboard"
 
@@ -222,11 +223,10 @@ export default function QuestionViewer({ test, coaching, preloadedQuestions }: P
           <div class="question-block">
             <div class="question-num">Q${idx + 1}. ${q.question}</div>
             <div class="options">
-              ${[1, 2, 3, 4].map((optNum) => {
-          const optionKey = `option_${optNum}` as keyof Question
-          const optionText = q[optionKey] as string
+              ${getQuestionOptions(q).map((optionText, index) => {
+          const optNum = index + 1
           const isCorrect = q.answer === String(optNum)
-          return `<div class="option"><span class="option-label">${String.fromCharCode(64 + optNum)})</span> ${optionText} ${isCorrect ? '✓' : ''}</div>`
+          return `<div class="option"><span class="option-label">${getOptionLabel(index)})</span> ${optionText} ${isCorrect ? '✓' : ''}</div>`
         }).join('')}
             </div>
             <div class="marks">Marks: +${q.positive_marks} / ${q.negative_marks}</div>
@@ -403,10 +403,7 @@ export default function QuestionViewer({ test, coaching, preloadedQuestions }: P
     const fallbackText = `
 ${cleanQuestion}
 
-A) ${currentQuestion.option_1}
-B) ${currentQuestion.option_2}
-C) ${currentQuestion.option_3}
-D) ${currentQuestion.option_4}
+${getQuestionOptions(currentQuestion).map((option, index) => `${getOptionLabel(index)}) ${option}`).join('\n')}
 
 ${pageUrl}
   `.trim()
@@ -460,10 +457,9 @@ ${pageUrl}
     <div>
       ${currentQuestion.question}
       <br/><br/>
-      <strong>A)</strong> ${currentQuestion.option_1}<br/>
-      <strong>B)</strong> ${currentQuestion.option_2}<br/>
-      <strong>C)</strong> ${currentQuestion.option_3}<br/>
-      <strong>D)</strong> ${currentQuestion.option_4}
+      ${getQuestionOptions(currentQuestion).map((option, index) =>
+        `<strong>${getOptionLabel(index)})</strong> ${option}<br/>`,
+      ).join('')}
       <br/><br/>
       Link: <a href="${pageUrl}">${pageUrl}</a>
     </div>
@@ -534,6 +530,7 @@ ${pageUrl}
           coachingId: coaching.id,
           testId: test.id,
           question: currentQuestion.question,
+          options: getQuestionOptions(currentQuestion),
           option_1: currentQuestion.option_1,
           option_2: currentQuestion.option_2,
           option_3: currentQuestion.option_3,
@@ -769,9 +766,8 @@ ${pageUrl}
 
               {/* Options - Only highlight correct answer after user clicks wrong option */}
               <div className="space-y-3 mb-8">
-                {[1, 2, 3, 4].map((optionNum) => {
-                  const optionKey = `option_${optionNum}` as keyof Question
-                  const optionText = currentQuestion[optionKey] as string
+                {getQuestionOptions(currentQuestion).map((optionText, index) => {
+                  const optionNum = index + 1
                   const isCorrect = currentQuestion.answer === String(optionNum)
                   const isSelected = selectedOption === optionNum
                   const showCorrectAnswer = selectedOption !== null && selectedOption !== parseInt(currentQuestion.answer)
@@ -815,7 +811,7 @@ ${pageUrl}
                                 ? 'border-green-500 text-green-600'
                                 : 'border-border'
                           }`}>
-                          {String.fromCharCode(64 + optionNum)}
+                          {getOptionLabel(index)}
                         </div>
                         <div className={`flex-1 min-w-0 ${textClass}`}>
                           <HTMLRenderer html={optionText} />

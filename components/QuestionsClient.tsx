@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import HTMLRenderer from "@/components/html-renderer";
+import { getOptionLabel, getQuestionOptions } from "@/lib/question-options";
 
 const QUESTIONS_PER_PAGE = 10;
 interface QuestionsClientProps {
@@ -93,8 +94,8 @@ export default function QuestionsClient({ coachingId, sectionId }: QuestionsClie
             </div>
 
             {/* Options */}
-            {[1, 2, 3, 4].map((opt) => {
-              const key = `option_${opt}`;
+            {getQuestionOptions(q).map((optionText, index) => {
+              const opt = index + 1;
               const isCorrect = q.answer === String(opt);
 
               return (
@@ -104,8 +105,8 @@ export default function QuestionsClient({ coachingId, sectionId }: QuestionsClie
                     isCorrect ? "border-green-500 bg-green-50" : "border-border"
                   }`}
                 >
-                  <b>{String.fromCharCode(64 + opt)}.</b>{" "}
-                  <HTMLRenderer html={q[key]} />
+                  <b>{getOptionLabel(index)}.</b>{" "}
+                  <HTMLRenderer html={optionText} />
                 </div>
               );
             })}

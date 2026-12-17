@@ -3,16 +3,16 @@
         "name": "RWAUPSI",
         "folder_name": "RWAUPSI",
         "logo": "/rwa.jpeg",
-        "url": "https://rozgarapinew.teachx.in/get/test_titlev2?testseriesid=742&chapter_id=-1&concept_id=-1&userid=1010983&search=&start=-1",
-        "headers": {
-            "auth-key": "appxapi",
-            "authorization": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpZCI6IjEwMTA5ODMiLCJ0aW1lc3RhbXAiOjE3OTE3MDI3MjEsIml2X3ZlciI6MTQsInNlc3Npb24iOiJleUowZVhBaU9pSktWMVFpTENKaGJHY2lPaUpJVXpJMU5pSjkuZXlKcFpDSTZJakV3TVRBNU9ETWlMQ0psYldGcGJDSTZJbUZyWVhOb2EzVnRZWEp6Ym1kb09VQm5iV0ZwYkM1amIyMGlMQ0p1WVcxbElqb2lRV3RoYzJnZ1V5QXdOU0lzSW5SbGJtRnVkRlI1Y0dVaU9pSjFjMlZ5SWl3aWRHVnVZVzUwVG1GdFpTSTZJbkp2ZW1kaGNsOWtZaUlzSW5SbGJtRnVkRWxrSWpvaUlpd2laR2x6Y0c5ellXSnNaU0k2Wm1Gc2MyVjkuYVQ2SnpYbk15WjVSejUwRUJqNHVJM0dtS2lSaVF1OVlRbXp1Z21zNDdEbyJ9.AH__CbGIvke7FtAUkuOxC6ySI-M214yIBDGW44TimH0",
-            "source": "website"
-        },
+        "platform": "apex",
+        "provider": "RWA",
+        "version": 2,
+        "apiBase": "https://api-prod.rojgarwithankit.co.in",
+        "testSeriesId": "549",
+        "limit": 50,
         "enabled": true,
         "sectionMap": {
-            "215": "Basic Law/Constitution/General Knowledge",
             "213": "Hindi",
+            "215": "Basic Law/Constitution/General Knowledge",
             "222": "Numerical & Mental Ability Test",
             "223": "Mental Aptitude/Intelligence/Reasoning"
         }
@@ -21,6 +21,9 @@
         "name": "TWAHIN",
         "folder_name": "TWAHIN",
         "logo": "/TWA.webp",
+        "platform": "apex",
+        "provider": "TWA",
+        "version": 1,
         "url": "https://targetwithankitapi.akamai.net.in/get/test_titlev2?testseriesid=38&subject_id=-1&chapter_id=-1&concept_id=-1&userid=662472&search=&start=-1",
         "headers": {
             "auth-key": "appxapi",
@@ -29,14 +32,16 @@
         },
         "enabled": true,
         "sectionMap": {
-            
             "208": "Hindi"
         }
     },
-        {
+    {
         "name": "TWAMINIMOCK",
         "folder_name": "TWAMINIMOCK",
         "logo": "/TWA.webp",
+        "platform": "apex",
+        "provider": "TWA",
+        "version": 1,
         "type": "minimock",
         "url": "https://targetwithankitapi.akamai.net.in/get/testseries_subjects?testseries_id=71",
         "headers": {
@@ -56,6 +61,7 @@
         "name": "UPP SI- PYQ",
         "folder_name": "HRRankUPPSI",
         "logo": "/vg.png",
+        "version": 1,
         "type": "hrrank",
         "platform": "hrrank",
         "provider": "vidyagram",

@@ -16,6 +16,7 @@ import { saveLastViewedQuestion, getLastViewedQuestion } from '@/lib/bookmark-st
 import { saveQuestion, isSavedQuestion, addToSavedQuestionsCache, removeFromSavedQuestionsCache } from '@/lib/firebase-saved-questions'
 import { useToast } from '@/hooks/use-toast'
 import PrintableQuestion from './PrintableQuestion'
+import { getOptionLabel, getQuestionOptions } from '@/lib/question-options'
 
 interface Props {
   coachingId: string
@@ -231,6 +232,7 @@ const printableRef = useRef<HTMLDivElement>(null)
           coachingId: coachingId,
           testId:       currentQuestion.test_id,
           question: currentQuestion.question,
+          options: getQuestionOptions(currentQuestion),
           option_1: currentQuestion.option_1,
           option_2: currentQuestion.option_2,
           option_3: currentQuestion.option_3,
@@ -623,9 +625,8 @@ const printableRef = useRef<HTMLDivElement>(null)
 
               {/* OPTIONS */}
               <div className="space-y-3">
-                {[1, 2, 3, 4].map((opt) => {
-                  const optionKey = `option_${opt}`
-                  const optionText = currentQuestion[optionKey]
+                {getQuestionOptions(currentQuestion).map((optionText, index) => {
+                  const opt = index + 1
                   const isCorrect = currentQuestion.answer === String(opt)
                   const isSelected = selectedOption === opt
                   const revealCorrect =
@@ -653,7 +654,7 @@ const printableRef = useRef<HTMLDivElement>(null)
                     >
                       <div className="flex gap-3">
                         <div className={`w-6 h-6 rounded border flex items-center justify-center font-semibold ${textClass}`}>
-                          {String.fromCharCode(64 + opt)}
+                          {getOptionLabel(index)}
                         </div>
                         <div className={`flex-1 ${textClass}`}>
                           <HTMLRenderer html={optionText} />

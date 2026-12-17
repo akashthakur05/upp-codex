@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import HTMLRenderer from '@/components/html-renderer'
 import { X, BookMarked as BookmarkOpen } from 'lucide-react'
+import { getOptionLabel, getQuestionOptions } from '@/lib/question-options'
 
 export default function BookmarksModal() {
   const [isOpen, setIsOpen] = useState(false)
@@ -72,14 +73,13 @@ export default function BookmarksModal() {
                     </div>
 
                     <div className="space-y-2 text-sm">
-                      <div>A) <HTMLRenderer html={q.option_1} /></div>
-                      <div>B) <HTMLRenderer html={q.option_2} /></div>
-                      <div>C) <HTMLRenderer html={q.option_3} /></div>
-                      <div>D) <HTMLRenderer html={q.option_4} /></div>
+                      {getQuestionOptions(q).map((option, index) => (
+                        <div key={index}>{getOptionLabel(index)}) <HTMLRenderer html={option} /></div>
+                      ))}
                     </div>
 
                     <div className="mt-3 pt-3 border-t text-xs text-muted-foreground">
-                      Correct: {String.fromCharCode(64 + parseInt(q.answer))}
+                      Correct: {getOptionLabel(Number(q.answer) - 1)}
                     </div>
                   </Card>
                 ))

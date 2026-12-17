@@ -4,6 +4,7 @@ import { Question } from '@/lib/types'
 import { X } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import HTMLRenderer from './html-renderer'
+import { getOptionLabel, getQuestionOptions } from '@/lib/question-options'
 
 interface Props {
   question: Question
@@ -14,8 +15,8 @@ interface Props {
 export default function SolutionModal({ question, isOpen, onClose }: Props) {
   if (!isOpen) return null
 
-  const answerKey = `option_${question.answer}` as keyof Question
-  const answerText = question[answerKey] as string
+  const answerIndex = Number(question.answer) - 1
+  const answerText = getQuestionOptions(question)[answerIndex] ?? ""
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -41,7 +42,7 @@ export default function SolutionModal({ question, isOpen, onClose }: Props) {
             <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950 border-2 border-green-500">
               <div className="flex gap-3">
                 <div className="flex-shrink-0 w-6 h-6 rounded border-2 border-green-500 text-green-600 flex items-center justify-center font-bold">
-                  {String.fromCharCode(64 + parseInt(question.answer))}
+                  {getOptionLabel(answerIndex)}
                 </div>
                 <div className="flex-1">
                   <HTMLRenderer html={answerText} />

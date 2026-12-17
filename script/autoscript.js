@@ -8,6 +8,14 @@ import {
   getHRRankCredentials,
   normalizeQuestionResponse,
 } from "./hrrank-adapter.mjs";
+import {
+  extractApexQuestionsUrl,
+  extractApexTests,
+  getApexApiHeaders,
+  normalizeApexAssessment,
+  normalizeApexQuestions,
+} from "./apex-v2-adapter.mjs";
+import { sourceCacheIsCurrent, writeSourceCache } from "./source-cache.mjs";
 
 /* ======================================================
    PATHS
@@ -225,14 +233,132 @@ async function processHRRankSource(source) {
   }
 
   await updateSectionQuestionCounts(source);
+  await writeSourceCache(source, DATA_DIR);
+  log("DONE", source.name);
+}
+
+async function processApexV2Source(source) {
+  const testSeriesId = String(source.testSeriesId ?? "");
+  const apiBase = new URL(source.apiBase);
+  const limit = Number(source.limit ?? 50);
+  const apiHeaders = getApexApiHeaders(
+    process.env.RWA_API_TOKEN,
+    process.env.RWA_DEVICE_ID,
+    source.headers,
+  );
+  if (
+    apiBase.protocol !== "https:" ||
+    apiBase.hostname !== "api-prod.rojgarwithankit.co.in" ||
+    !/^[A-Za-z0-9_-]{1,128}$/.test(testSeriesId) ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 100
+  ) {
+    throw new Error(`Invalid Apex v${source.version} source configuration: ${source.name}`);
+  }
+
+  const testsUrl = new URL(
+    `/api/v1/app/test-series/${encodeURIComponent(testSeriesId)}/tests`,
+    apiBase,
+  );
+  testsUrl.searchParams.set("limit", String(limit));
+  const items = extractApexTests(await fetchJSON(testsUrl.href, apiHeaders));
+  if (items.length === 0) {
+    throw new Error(`Apex returned no tests for series ${testSeriesId}`);
+  }
+
+  const base = path.join(DATA_DIR, source.folder_name);
+  const sectionDir = path.join(base, "Section");
+  await fs.promises.mkdir(sectionDir, { recursive: true });
+
+  const tests = [];
+  const sectionMap = {};
+  const sectionQuestions = new Map();
+
+  for (const item of items) {
+    const testId = String(item.id ?? "");
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(testId)) {
+      throw new Error("Apex returned an invalid test ID");
+    }
+
+    const attemptId = item.myAttempt?.attemptId;
+    if (!attemptId || !item.myAttempt?.resultAvailable) {
+      log("WARN", `Skipping Apex test ${testId}: no available attempt result to resolve questionsUrl`);
+      continue;
+    }
+
+    const assessment = await fetchJSON(
+      `${apiBase.origin}/api/v1/app/assessments/${encodeURIComponent(testId)}`,
+      apiHeaders,
+    );
+    const normalized = normalizeApexAssessment(assessment, item, testSeriesId);
+    const result = await fetchJSON(
+      `${apiBase.origin}/api/v1/app/attempts/${encodeURIComponent(normalized.attemptId)}/result`,
+      apiHeaders,
+    );
+    const questionsUrl = extractApexQuestionsUrl(result, testId);
+    const rawQuestions = await fetchJSON(questionsUrl);
+    const questions = normalizeApexQuestions(
+      rawQuestions,
+      testId,
+      testSeriesId,
+      normalized.sectionMap,
+      normalized.sectionIdMap,
+    );
+
+    await write(path.join(base, `${testId}.json`), stringify(questions));
+    log("FETCH", `Apex test ${testId} (${questions.length} questions)`);
+
+    Object.assign(sectionMap, normalized.sectionMap);
+    for (const question of questions) {
+      if (!sectionQuestions.has(question.section_id)) {
+        sectionQuestions.set(question.section_id, new Map());
+      }
+      sectionQuestions.get(question.section_id).set(question.id, question);
+    }
+    tests.push(normalized.test);
+  }
+
+  if (tests.length === 0) {
+    throw new Error(`Apex series ${testSeriesId} has no tests with available question files`);
+  }
+
+  source.sectionMap = sectionMap;
+  await updateDataJson(source, tests);
+
+  for (const [sectionId, questions] of sectionQuestions) {
+    await write(
+      path.join(sectionDir, `${sectionId}.json`),
+      stringify([...questions.values()]),
+    );
+    log("WRITE", `Apex section ${sectionId}`);
+  }
+
+  await updateSectionQuestionCounts(source);
+  await writeSourceCache(source, DATA_DIR);
   log("DONE", source.name);
 }
 
 async function processSource(source) {
   log("INFO", `Fetching tests → ${source.name}`);
 
+  if (await sourceCacheIsCurrent(source, {
+    dataDir: DATA_DIR,
+    dataJsonPath: DATA_JSON_PATH,
+    publicDataJsonPath: PUBLIC_DATA_JSON_PATH,
+    sectionCountsPath: SECTION_QUESTION_COUNTS_PATH,
+  })) {
+    log("CACHE", `${source.name} version ${source.version} is already imported`);
+    return;
+  }
+
   if (source.type === "hrrank") {
     await processHRRankSource(source);
+    return;
+  }
+
+  if (source.platform === "apex" && Number(source.version) === 2) {
+    await processApexV2Source(source);
     return;
   }
 
@@ -323,6 +449,7 @@ async function processSource(source) {
     source.subjectSources = subjectSources;
     await updateDataJson(source, allTests);
     await updateSectionQuestionCounts(source);
+    await writeSourceCache(source, DATA_DIR);
     log("DONE", source.name);
     return;
   }
@@ -374,6 +501,7 @@ async function processSource(source) {
   }
 
   await updateSectionQuestionCounts(source);
+  await writeSourceCache(source, DATA_DIR);
   log("DONE", source.name);
 }
 
@@ -441,6 +569,9 @@ async function updateDataJson(source, tests) {
   }
   if (source.type === "hrrank") institute.type = "hrrank";
 
+  if (source.testSeriesId !== undefined || source.packageId !== undefined) {
+    institute.test_series_id = String(source.testSeriesId ?? source.packageId);
+  }
   if (source.platform) institute.platform = source.platform;
   if (source.provider) institute.provider = source.provider;
   institute.tests = sortById(source.type === "hrrank"

@@ -1,8 +1,11 @@
 'use client'
 
+import { getQuestionOptions } from '@/lib/question-options'
+
 export interface BookmarkedQuestion {
   id: string
   question: string
+  options?: string[]
   option_1: string
   option_2: string
   option_3: string
@@ -37,6 +40,7 @@ export function addBookmark(question: any, coachingId: string, testId: string): 
       bookmarks.push({
         id: question.id,
         question: question.question,
+        options: getQuestionOptions(question),
         option_1: question.option_1,
         option_2: question.option_2,
         option_3: question.option_3,
