@@ -9,6 +9,7 @@ import {
   normalizeQuestionResponse,
 } from "./hrrank-adapter.mjs";
 import {
+  aggregateApexQuestionsBySection,
   extractApexQuestionsUrl,
   extractApexTests,
   getApexApiHeaders,
@@ -271,9 +272,56 @@ async function processApexV2Source(source) {
   const sectionDir = path.join(base, "Section");
   await fs.promises.mkdir(sectionDir, { recursive: true });
 
+  const existingData = fs.existsSync(DATA_JSON_PATH)
+    ? JSON.parse(await read(DATA_JSON_PATH))
+    : [];
+  const existingInstitute = existingData.find(
+    institute => institute.folder_name === source.folder_name,
+  );
+  const previousSectionMap = existingInstitute?.sectionMap || {};
+  const previousTests = Array.isArray(existingInstitute?.tests)
+    ? existingInstitute.tests
+    : [];
   const tests = [];
   const sectionMap = {};
-  const sectionQuestions = new Map();
+  const previousSectionIdMap = {};
+  const canonicalSectionIdsByTitle = new Map();
+  const normalizeSectionTitle = title =>
+    String(title ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const previousSections = Object.entries(previousSectionMap).sort(([left], [right]) => {
+    const leftNumber = Number(left);
+    const rightNumber = Number(right);
+    if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) {
+      return leftNumber - rightNumber;
+    }
+    return left.localeCompare(right);
+  });
+  for (const [sectionId, title] of previousSections) {
+    const titleKey = normalizeSectionTitle(title);
+    if (!titleKey) continue;
+    const canonicalId = canonicalSectionIdsByTitle.get(titleKey) || sectionId;
+    canonicalSectionIdsByTitle.set(titleKey, canonicalId);
+    sectionMap[canonicalId] = String(title);
+    previousSectionIdMap[sectionId] = canonicalId;
+  }
+  const addAssessmentSections = normalized => {
+    const assessmentSectionIdMap = {};
+    for (const [sectionId, title] of Object.entries(normalized.sectionMap)) {
+      const titleKey = normalizeSectionTitle(title);
+      const canonicalId = canonicalSectionIdsByTitle.get(titleKey) || sectionId;
+      canonicalSectionIdsByTitle.set(titleKey, canonicalId);
+      sectionMap[canonicalId] = sectionMap[canonicalId] || String(title);
+      for (const [alias, mappedSectionId] of Object.entries(normalized.sectionIdMap)) {
+        if (mappedSectionId === sectionId) {
+          assessmentSectionIdMap[alias] = canonicalId;
+        }
+      }
+      assessmentSectionIdMap[sectionId] = canonicalId;
+    }
+    return assessmentSectionIdMap;
+  };
+  const questionsForAggregation = [];
+  const processedTestIds = new Set();
 
   for (const item of items) {
     const testId = String(item.id ?? "");
@@ -281,9 +329,12 @@ async function processApexV2Source(source) {
       throw new Error("Apex returned an invalid test ID");
     }
 
-    const attemptId = item.myAttempt?.attemptId;
-    if (!attemptId || !item.myAttempt?.resultAvailable) {
-      log("WARN", `Skipping Apex test ${testId}: no available attempt result to resolve questionsUrl`);
+    const testPath = path.join(base, `${testId}.json`);
+    const hasAvailableResult = Boolean(
+      item.myAttempt?.attemptId && item.myAttempt?.resultAvailable,
+    );
+    if (!hasAvailableResult && !fs.existsSync(testPath)) {
+      log("WARN", `Skipping Apex test ${testId}: no result or cached question file`);
       continue;
     }
 
@@ -292,31 +343,63 @@ async function processApexV2Source(source) {
       apiHeaders,
     );
     const normalized = normalizeApexAssessment(assessment, item, testSeriesId);
-    const result = await fetchJSON(
-      `${apiBase.origin}/api/v1/app/attempts/${encodeURIComponent(normalized.attemptId)}/result`,
-      apiHeaders,
-    );
-    const questionsUrl = extractApexQuestionsUrl(result, testId);
-    const rawQuestions = await fetchJSON(questionsUrl);
+    const assessmentSectionIdMap = addAssessmentSections(normalized);
+    let rawQuestions;
+    if (hasAvailableResult && normalized.attemptId) {
+      const result = await fetchJSON(
+        `${apiBase.origin}/api/v1/app/attempts/${encodeURIComponent(normalized.attemptId)}/result`,
+        apiHeaders,
+      );
+      const questionsUrl = extractApexQuestionsUrl(result, testId);
+      rawQuestions = await fetchJSON(questionsUrl);
+    } else {
+      rawQuestions = JSON.parse(await read(testPath));
+      log("CACHE", `Reusing Apex test ${testId}: no available attempt result`);
+    }
     const questions = normalizeApexQuestions(
       rawQuestions,
       testId,
       testSeriesId,
-      normalized.sectionMap,
-      normalized.sectionIdMap,
+      sectionMap,
+      assessmentSectionIdMap,
     );
 
-    await write(path.join(base, `${testId}.json`), stringify(questions));
-    log("FETCH", `Apex test ${testId} (${questions.length} questions)`);
-
-    Object.assign(sectionMap, normalized.sectionMap);
-    for (const question of questions) {
-      if (!sectionQuestions.has(question.section_id)) {
-        sectionQuestions.set(question.section_id, new Map());
-      }
-      sectionQuestions.get(question.section_id).set(question.id, question);
+    await write(testPath, stringify(questions));
+    if (hasAvailableResult && normalized.attemptId) {
+      log("FETCH", `Apex test ${testId} (${questions.length} questions)`);
+    } else {
+      log("WRITE", `Normalized cached Apex test ${testId} (${questions.length} questions)`);
     }
+
+    questionsForAggregation.push(...questions);
     tests.push(normalized.test);
+    processedTestIds.add(testId);
+  }
+
+  for (const test of previousTests) {
+    const testId = String(test.id ?? "");
+    const testPath = path.join(base, `${testId}.json`);
+    if (
+      !/^[A-Za-z0-9_-]{1,128}$/.test(testId) ||
+      processedTestIds.has(testId) ||
+      !fs.existsSync(testPath)
+    ) {
+      continue;
+    }
+
+    const cachedQuestions = JSON.parse(await read(testPath));
+    const questions = normalizeApexQuestions(
+      cachedQuestions,
+      testId,
+      testSeriesId,
+      sectionMap,
+      previousSectionIdMap,
+    );
+    await write(testPath, stringify(questions));
+    questionsForAggregation.push(...questions);
+    tests.push(test);
+    processedTestIds.add(testId);
+    log("CACHE", `Reusing indexed Apex test ${testId} (${questions.length} questions)`);
   }
 
   if (tests.length === 0) {
@@ -326,12 +409,23 @@ async function processApexV2Source(source) {
   source.sectionMap = sectionMap;
   await updateDataJson(source, tests);
 
+  const sectionQuestions = aggregateApexQuestionsBySection(questionsForAggregation);
   for (const [sectionId, questions] of sectionQuestions) {
     await write(
       path.join(sectionDir, `${sectionId}.json`),
       stringify([...questions.values()]),
     );
     log("WRITE", `Apex section ${sectionId}`);
+  }
+
+  const currentSectionFiles = new Set(
+    [...sectionQuestions.keys()].map(sectionId => `${sectionId}.json`),
+  );
+  for (const entry of await fs.promises.readdir(sectionDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith(".json") && !currentSectionFiles.has(entry.name)) {
+      await fs.promises.unlink(path.join(sectionDir, entry.name));
+      log("CLEAN", `Stale Apex section ${entry.name.slice(0, -5)}`);
+    }
   }
 
   await updateSectionQuestionCounts(source);
@@ -357,7 +451,7 @@ async function processSource(source) {
     return;
   }
 
-  if (source.platform === "apex" && Number(source.version) === 2) {
+  if (source.adapter === "apex-v2") {
     await processApexV2Source(source);
     return;
   }
@@ -574,7 +668,7 @@ async function updateDataJson(source, tests) {
   }
   if (source.platform) institute.platform = source.platform;
   if (source.provider) institute.provider = source.provider;
-  institute.tests = sortById(source.type === "hrrank"
+  institute.tests = sortById(source.type === "hrrank" || source.adapter === "apex-v2"
     ? tests
     : mergeTests(institute.tests, tests));
   // Not Removing due to backward compatibility with coaching-list.tsx which is using test length to show number of tests available for each institute

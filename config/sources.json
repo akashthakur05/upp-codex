@@ -4,18 +4,13 @@
         "folder_name": "RWAUPSI",
         "logo": "/rwa.jpeg",
         "platform": "apex",
+        "adapter": "apex-v2",
         "provider": "RWA",
-        "version": 2,
+        "version": 5,
         "apiBase": "https://api-prod.rojgarwithankit.co.in",
         "testSeriesId": "549",
         "limit": 50,
-        "enabled": true,
-        "sectionMap": {
-            "213": "Hindi",
-            "215": "Basic Law/Constitution/General Knowledge",
-            "222": "Numerical & Mental Ability Test",
-            "223": "Mental Aptitude/Intelligence/Reasoning"
-        }
+        "enabled": true
     },
     {
         "name": "TWAHIN",

@@ -6,6 +6,7 @@ export interface Option {
 
 export interface Question {
   id: string
+  source_question_id?: string
   test_series_id: string
   test_id: string
   question: string

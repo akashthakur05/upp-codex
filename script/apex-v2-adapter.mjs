@@ -94,22 +94,28 @@ export function normalizeApexAssessment(assessment, testItem, testSeriesId) {
   const sectionIdMap = {};
   for (const section of assessment.sections) {
     const sectionId = requiredId(section.id, "section ID");
-    const title = String(section.title ?? sectionId);
-    sectionMap[sectionId] = title;
+    const canonicalSectionId = requiredId(section.cmsSectionId ?? sectionId, "CMS section ID");
+    const title = String(section.title ?? canonicalSectionId);
+    if (sectionMap[canonicalSectionId] && sectionMap[canonicalSectionId] !== title) {
+      throw new Error(`Apex assessment ${testId} has conflicting CMS section ID ${canonicalSectionId}`);
+    }
+    sectionMap[canonicalSectionId] = title;
 
-    for (const alias of [sectionId, section.cmsSectionId].filter(value => value != null)) {
-      const sourceId = requiredId(alias, "section ID");
-      if (sectionIdMap[sourceId] && sectionIdMap[sourceId] !== sectionId) {
-        throw new Error(`Apex assessment ${testId} has conflicting section ID ${sourceId}`);
+    for (const alias of [sectionId, canonicalSectionId]) {
+      if (sectionIdMap[alias] && sectionIdMap[alias] !== canonicalSectionId) {
+        throw new Error(`Apex assessment ${testId} has conflicting section ID ${alias}`);
       }
-      sectionIdMap[sourceId] = sectionId;
+      sectionIdMap[alias] = canonicalSectionId;
     }
   }
   if (Object.keys(sectionMap).length === 0) {
     throw new Error(`Apex assessment ${testId} has no sections`);
   }
 
-  const attemptId = requiredId(testItem?.myAttempt?.attemptId, "attempt ID");
+  const rawAttemptId = testItem?.myAttempt?.attemptId;
+  const attemptId = rawAttemptId == null
+    ? null
+    : requiredId(rawAttemptId, "attempt ID");
   return {
     attemptId,
     test: {
@@ -155,8 +161,8 @@ export function normalizeApexQuestions(response, testId, testSeriesId, sectionMa
       String(question[`option_${index + 1}`] ?? ""),
     );
     while (options.length && !options[options.length - 1].trim()) options.pop();
-    if (options.length < 4 || options.some(option => !option.trim())) {
-      throw new Error(`Apex question ${id} has missing or non-contiguous options`);
+    if (options.length < 2 || options.some(option => !option.trim())) {
+      throw new Error(`Apex question ${id} requires at least two contiguous options`);
     }
     const rawAnswer = String(question.answer ?? "");
     const answerIndex = Number(rawAnswer);
@@ -171,7 +177,12 @@ export function normalizeApexQuestions(response, testId, testSeriesId, sectionMa
       test_id: String(testId),
       question: String(question.question ?? ""),
       options,
-      ...Object.fromEntries(options.map((option, index) => [`option_${index + 1}`, option])),
+      ...Object.fromEntries(
+        Array.from({ length: Math.max(options.length, 4) }, (_, index) => [
+          `option_${index + 1}`,
+          options[index] ?? "",
+        ]),
+      ),
       answer,
       solution_text: String(question.solution_text ?? ""),
       section_id: sectionId,
@@ -179,4 +190,31 @@ export function normalizeApexQuestions(response, testId, testSeriesId, sectionMa
       negative_marks: String(question.negative_marks ?? "0"),
     };
   });
+}
+
+export function aggregateApexQuestionsBySection(questions) {
+  const sectionQuestions = new Map();
+  for (const question of questions) {
+    const sectionId = requiredId(question?.section_id, "question section ID");
+    const questionId = requiredId(question?.id, "question ID");
+    const testId = requiredId(question?.test_id, "test ID");
+    if (!sectionQuestions.has(sectionId)) {
+      sectionQuestions.set(sectionId, new Map());
+    }
+
+    const section = sectionQuestions.get(sectionId);
+    const baseId = `${testId}:${questionId}`;
+    let aggregateId = baseId;
+    let duplicateIndex = 1;
+    while (section.has(aggregateId)) {
+      duplicateIndex += 1;
+      aggregateId = `${baseId}:${duplicateIndex}`;
+    }
+    section.set(aggregateId, {
+      ...question,
+      id: aggregateId,
+      source_question_id: questionId,
+    });
+  }
+  return sectionQuestions;
 }
